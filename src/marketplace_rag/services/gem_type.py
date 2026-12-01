@@ -1,10 +1,10 @@
 import uuid
 from collections.abc import Sequence
 
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from marketplace_rag.core.exceptions import ConflictError, NotFoundError
+from marketplace_rag.core.exceptions import NotFoundError
+from marketplace_rag.db.transactions import commit_or_raise_conflict
 from marketplace_rag.models import GemColor, GemTreatment, GemType
 from marketplace_rag.repositories.gem_type import GemTypeRepository
 from marketplace_rag.schemas.gem_type import GemAttributeCreate, GemTypeCreate, GemTypeUpdate
@@ -24,6 +24,11 @@ class GemTypeService:
             raise NotFoundError("Gem type not found")
         return gem_type
 
+    async def ensure_gem_type_exists(self, gem_type_id: uuid.UUID) -> None:
+        gem_type_exists = await self.repository.exists(gem_type_id)
+        if not gem_type_exists:
+            raise NotFoundError("Gem type not found")
+
     async def create_gem_type(self, data: GemTypeCreate) -> GemType:
         gem_type = GemType(
             name=data.name,
@@ -34,7 +39,9 @@ class GemTypeService:
         )
         self.repository.add(gem_type)
 
-        await self._commit(conflict_message=f"Gem type '{data.name}' already exists")
+        await commit_or_raise_conflict(
+            self.session, unique_violation_message=f"Gem type '{data.name}' already exists"
+        )
         await self.session.refresh(gem_type)
         return gem_type
 
@@ -45,22 +52,28 @@ class GemTypeService:
         for field_name, new_value in changes.items():
             setattr(gem_type, field_name, new_value)
 
-        await self._commit(conflict_message="Gem type with this name already exists")
+        await commit_or_raise_conflict(
+            self.session, unique_violation_message="Gem type with this name already exists"
+        )
         await self.session.refresh(gem_type)
         return gem_type
 
     async def delete_gem_type(self, gem_type_id: uuid.UUID) -> None:
         gem_type = await self.get_gem_type(gem_type_id)
         await self.repository.delete(gem_type)
-        await self._commit(conflict_message="Gem type is in use and cannot be deleted")
+        await commit_or_raise_conflict(
+            self.session, foreign_key_violation_message="Gem type is in use and cannot be deleted"
+        )
 
     async def add_color(self, gem_type_id: uuid.UUID, data: GemAttributeCreate) -> GemColor:
-        gem_type = await self.get_gem_type(gem_type_id)
+        await self.ensure_gem_type_exists(gem_type_id)
 
-        color = GemColor(gem_type_id=gem_type.id, name=data.name)
+        color = GemColor(gem_type_id=gem_type_id, name=data.name)
         self.repository.add_color(color)
 
-        await self._commit(conflict_message=f"Color '{data.name}' already exists")
+        await commit_or_raise_conflict(
+            self.session, unique_violation_message=f"Color '{data.name}' already exists"
+        )
         return color
 
     async def delete_color(self, gem_type_id: uuid.UUID, color_id: uuid.UUID) -> None:
@@ -69,19 +82,23 @@ class GemTypeService:
             raise NotFoundError("Color not found")
 
         await self.repository.delete_color(color)
-        await self._commit(conflict_message="Color is in use and cannot be deleted")
+        await commit_or_raise_conflict(
+            self.session, foreign_key_violation_message="Color is in use and cannot be deleted"
+        )
 
     async def add_treatment(
         self,
         gem_type_id: uuid.UUID,
         data: GemAttributeCreate,
     ) -> GemTreatment:
-        gem_type = await self.get_gem_type(gem_type_id)
+        await self.ensure_gem_type_exists(gem_type_id)
 
-        treatment = GemTreatment(gem_type_id=gem_type.id, name=data.name)
+        treatment = GemTreatment(gem_type_id=gem_type_id, name=data.name)
         self.repository.add_treatment(treatment)
 
-        await self._commit(conflict_message=f"Treatment '{data.name}' already exists")
+        await commit_or_raise_conflict(
+            self.session, unique_violation_message=f"Treatment '{data.name}' already exists"
+        )
         return treatment
 
     async def delete_treatment(self, gem_type_id: uuid.UUID, treatment_id: uuid.UUID) -> None:
@@ -90,11 +107,6 @@ class GemTypeService:
             raise NotFoundError("Treatment not found")
 
         await self.repository.delete_treatment(treatment)
-        await self._commit(conflict_message="Treatment is in use and cannot be deleted")
-
-    async def _commit(self, conflict_message: str) -> None:
-        try:
-            await self.session.commit()
-        except IntegrityError as error:
-            await self.session.rollback()
-            raise ConflictError(conflict_message) from error
+        await commit_or_raise_conflict(
+            self.session, foreign_key_violation_message="Treatment is in use and cannot be deleted"
+        )

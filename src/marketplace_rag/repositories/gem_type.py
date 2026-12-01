@@ -1,7 +1,7 @@
 import uuid
 from collections.abc import Sequence
 
-from sqlalchemy import select
+from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from marketplace_rag.models import GemColor, GemTreatment, GemType
@@ -21,6 +21,11 @@ class GemTypeRepository:
 
     async def get(self, gem_type_id: uuid.UUID) -> GemType | None:
         return await self.session.get(GemType, gem_type_id)
+
+    async def exists(self, gem_type_id: uuid.UUID) -> bool:
+        query = select(exists().where(GemType.id == gem_type_id))
+        gem_type_exists = await self.session.scalar(query)
+        return bool(gem_type_exists)
 
     def add(self, gem_type: GemType) -> None:
         self.session.add(gem_type)

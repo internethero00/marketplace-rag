@@ -2,13 +2,13 @@ import uuid
 from datetime import datetime
 from typing import Annotated
 
-from pydantic import StringConstraints, field_validator
+from pydantic import HttpUrl, StringConstraints, UrlConstraints, field_validator
 
 from marketplace_rag.schemas.common import InputSchema, ReadSchema, ensure_not_null
 
 ShapeName = Annotated[str, StringConstraints(min_length=1, max_length=100)]
 
-IconUrl = Annotated[str, StringConstraints(min_length=1, max_length=500)]
+IconUrl = Annotated[HttpUrl, UrlConstraints(max_length=500)]
 
 
 class ShapeCreate(InputSchema):
