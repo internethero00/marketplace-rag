@@ -3,12 +3,9 @@ services:
     image: postgres:17-alpine
     container_name: gemscout-postgres
     restart: unless-stopped
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
+    env_file: services/gems/.env
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -17,15 +14,15 @@ services:
       timeout: 5s
       retries: 10
 
-  api:
-    build: .
-    container_name: gemscout-api
+  gems:
+    build: services/gems
+    container_name: gemscout-gems
     restart: unless-stopped
-    env_file: .env
+    env_file: services/gems/.env
     environment:
       POSTGRES_HOST: postgres
       POSTGRES_PORT: 5432
-    command: sh -c "alembic upgrade head && uvicorn marketplace_rag.main:app --host 0.0.0.0 --port 8000"
+    command: sh -c "alembic upgrade head && uvicorn gems.main:app --host 0.0.0.0 --port 8000"
     ports:
       - "8000:8000"
     depends_on:
