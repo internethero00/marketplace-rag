@@ -36,7 +36,10 @@ class GemType(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
 class GemColor(UUIDPrimaryKeyMixin, Base):
     __tablename__ = "gem_colors"
-    __table_args__ = (UniqueConstraint("gem_type_id", "name"),)
+    __table_args__ = (
+        UniqueConstraint("gem_type_id", "name"),
+        UniqueConstraint("id", "gem_type_id"),
+    )
 
     gem_type_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("gem_types.id", ondelete="CASCADE"))
     name: Mapped[str] = mapped_column(String(50))
@@ -46,7 +49,10 @@ class GemColor(UUIDPrimaryKeyMixin, Base):
 
 class GemTreatment(UUIDPrimaryKeyMixin, Base):
     __tablename__ = "gem_treatments"
-    __table_args__ = (UniqueConstraint("gem_type_id", "name"),)
+    __table_args__ = (
+        UniqueConstraint("gem_type_id", "name"),
+        UniqueConstraint("id", "gem_type_id"),
+    )
 
     gem_type_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("gem_types.id", ondelete="CASCADE"))
     name: Mapped[str] = mapped_column(String(50))
