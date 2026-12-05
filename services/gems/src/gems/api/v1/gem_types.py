@@ -1,8 +1,8 @@
 import uuid
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Depends, status
 
-from gems.api.deps import GemTypeServiceDep
+from gems.api.deps import GemTypeServiceDep, get_admin_user
 from gems.schemas.gem_type import (
     GemAttributeCreate,
     GemAttributeRead,
@@ -29,13 +29,13 @@ async def get_gem_type(gem_type_id: uuid.UUID, service: GemTypeServiceDep) -> Ge
     return GemTypeRead.model_validate(gem_type)
 
 
-@router.post("", status_code=status.HTTP_201_CREATED)
+@router.post("", status_code=status.HTTP_201_CREATED, dependencies=[Depends(get_admin_user)])
 async def create_gem_type(data: GemTypeCreate, service: GemTypeServiceDep) -> GemTypeRead:
     gem_type = await service.create_gem_type(data)
     return GemTypeRead.model_validate(gem_type)
 
 
-@router.patch("/{gem_type_id}")
+@router.patch("/{gem_type_id}", dependencies=[Depends(get_admin_user)])
 async def update_gem_type(
     gem_type_id: uuid.UUID,
     data: GemTypeUpdate,
@@ -45,12 +45,20 @@ async def update_gem_type(
     return GemTypeRead.model_validate(gem_type)
 
 
-@router.delete("/{gem_type_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/{gem_type_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(get_admin_user)],
+)
 async def delete_gem_type(gem_type_id: uuid.UUID, service: GemTypeServiceDep) -> None:
     await service.delete_gem_type(gem_type_id)
 
 
-@router.post("/{gem_type_id}/colors", status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/{gem_type_id}/colors",
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(get_admin_user)],
+)
 async def add_color(
     gem_type_id: uuid.UUID,
     data: GemAttributeCreate,
@@ -60,7 +68,11 @@ async def add_color(
     return GemAttributeRead.model_validate(color)
 
 
-@router.delete("/{gem_type_id}/colors/{color_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/{gem_type_id}/colors/{color_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(get_admin_user)],
+)
 async def delete_color(
     gem_type_id: uuid.UUID,
     color_id: uuid.UUID,
@@ -69,7 +81,11 @@ async def delete_color(
     await service.delete_color(gem_type_id, color_id)
 
 
-@router.post("/{gem_type_id}/treatments", status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/{gem_type_id}/treatments",
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(get_admin_user)],
+)
 async def add_treatment(
     gem_type_id: uuid.UUID,
     data: GemAttributeCreate,
@@ -82,6 +98,7 @@ async def add_treatment(
 @router.delete(
     "/{gem_type_id}/treatments/{treatment_id}",
     status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(get_admin_user)],
 )
 async def delete_treatment(
     gem_type_id: uuid.UUID,
