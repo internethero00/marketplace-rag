@@ -1,4 +1,5 @@
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from pydantic import SecretStr
@@ -24,6 +25,10 @@ class Settings(BaseSettings):
     postgres_password: SecretStr
     postgres_db: str
     db_echo: bool = False
+
+    jwt_public_key_path: Path | None = None
+    jwt_issuer: str = "gemscout-users"
+    jwt_audience: str = "gemscout"
 
     @property
     def database_url(self) -> URL:
