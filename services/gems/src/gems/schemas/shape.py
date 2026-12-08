@@ -28,6 +28,12 @@ class ShapeUpdate(InputSchema):
         return ensure_not_null(value)
 
 
+class ShapeShort(ReadSchema):
+    id: uuid.UUID
+    name: str
+    icon_url: str | None
+
+
 class ShapeRead(ReadSchema):
     id: uuid.UUID
     name: str

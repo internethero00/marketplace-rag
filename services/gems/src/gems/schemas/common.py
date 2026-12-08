@@ -1,4 +1,9 @@
-from pydantic import BaseModel, ConfigDict
+from decimal import Decimal
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, Field
+
+Measurement = Annotated[Decimal, Field(gt=0, max_digits=10, decimal_places=2)]
 
 
 class InputSchema(BaseModel):
@@ -13,6 +18,13 @@ def ensure_not_null[T](value: T | None) -> T:
     if value is None:
         raise ValueError("field cannot be null")
     return value
+
+
+def ensure_range_order(lower: Decimal | None, upper: Decimal | None, field_name: str) -> None:
+    if lower is None or upper is None:
+        return
+    if lower > upper:
+        raise ValueError(f"{field_name}_from must be less than or equal to {field_name}_to")
 
 
 def remove_duplicate_names(names: list[str]) -> list[str]:
