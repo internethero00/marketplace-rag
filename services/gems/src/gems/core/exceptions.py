@@ -18,3 +18,7 @@ class AuthenticationError(AppError):
 
 class ForbiddenError(AppError):
     pass
+
+
+class UnprocessableEntityError(AppError):
+    pass
