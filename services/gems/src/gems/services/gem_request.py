@@ -43,6 +43,13 @@ class GemRequestService:
             raise NotFoundError("Gem request not found")
         return gem_request
 
+    async def get_visible_request(self, request_id: uuid.UUID, viewer_id: uuid.UUID) -> GemRequest:
+        gem_request = await self.get_request(request_id)
+        is_owner = gem_request.buyer_id == viewer_id
+        if not is_owner and gem_request.status != RequestStatus.ACTIVE:
+            raise NotFoundError("Gem request not found")
+        return gem_request
+
     async def get_own_request(self, request_id: uuid.UUID, buyer_id: uuid.UUID) -> GemRequest:
         gem_request = await self.get_request(request_id)
         if gem_request.buyer_id != buyer_id:

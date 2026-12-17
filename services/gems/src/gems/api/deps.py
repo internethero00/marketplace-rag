@@ -9,8 +9,10 @@ from gems.auth.tokens import Role, TokenUser, TokenVerifier, UserStatus
 from gems.core.config import get_settings
 from gems.core.exceptions import AuthenticationError, ForbiddenError
 from gems.db.session import get_session
+from gems.repositories.gem_request import GemRequestRepository
 from gems.repositories.gem_type import GemTypeRepository
 from gems.repositories.shape import ShapeRepository
+from gems.services.gem_request import GemRequestService
 from gems.services.gem_type import GemTypeService
 from gems.services.shape import ShapeService
 
@@ -100,3 +102,22 @@ def get_shape_service(
 
 
 ShapeServiceDep = Annotated[ShapeService, Depends(get_shape_service)]
+
+
+def get_gem_request_repository(session: SessionDep) -> GemRequestRepository:
+    return GemRequestRepository(session)
+
+
+GemRequestRepositoryDep = Annotated[GemRequestRepository, Depends(get_gem_request_repository)]
+
+
+def get_gem_request_service(
+    session: SessionDep,
+    repository: GemRequestRepositoryDep,
+    gem_type_repository: GemTypeRepositoryDep,
+    shape_repository: ShapeRepositoryDep,
+) -> GemRequestService:
+    return GemRequestService(session, repository, gem_type_repository, shape_repository)
+
+
+GemRequestServiceDep = Annotated[GemRequestService, Depends(get_gem_request_service)]

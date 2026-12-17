@@ -39,3 +39,10 @@ def remove_duplicate_names(names: list[str]) -> list[str]:
         unique_names.append(name)
 
     return unique_names
+
+
+class Page[ItemT](BaseModel):
+    items: list[ItemT]
+    total: int
+    limit: int
+    offset: int

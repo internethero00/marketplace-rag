@@ -90,7 +90,7 @@ class GemRequestUpdate(GemRequestRanges):
 
 class GemRequestRead(ReadSchema):
     id: uuid.UUID
-    buyer_id: uuid.UUID
+    buyer_id: uuid.UUID | None
     gem_type: GemTypeShort
     shape: ShapeShort | None
     color: GemAttributeRead | None
