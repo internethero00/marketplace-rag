@@ -1,3 +1,4 @@
+import enum
 import uuid
 from datetime import datetime
 from decimal import Decimal
@@ -7,9 +8,12 @@ from pydantic import Field, StringConstraints, field_validator, model_validator
 
 from gems.models.gem_request import PriceType, QuantityType, RequestStatus
 from gems.schemas.common import (
+    DEFAULT_PAGE_SIZE,
+    MAX_PAGE_SIZE,
     InputSchema,
     Measurement,
     ReadSchema,
+    ensure_bounds_order,
     ensure_not_null,
     ensure_range_order,
 )
@@ -116,3 +120,38 @@ class GemRequestRead(ReadSchema):
     expires_at: datetime
     created_at: datetime
     updated_at: datetime
+
+
+class FeedSort(enum.StrEnum):
+    NEWEST = "newest"
+    EXPIRING_SOON = "expiring_soon"
+    BUDGET_DESC = "budget_desc"
+
+
+class GemRequestFeedQuery(InputSchema):
+    gem_type_id: uuid.UUID | None = None
+    shape_id: uuid.UUID | None = None
+    color_id: uuid.UUID | None = None
+    treatment_id: uuid.UUID | None = None
+    quantity_type: QuantityType | None = None
+    certificate_required: bool | None = None
+    city: City | None = None
+    weight_min: Measurement | None = None
+    weight_max: Measurement | None = None
+    price_type: PriceType | None = None
+    price_min: PriceBound | None = None
+    price_max: PriceBound | None = None
+    sort: FeedSort = FeedSort.NEWEST
+    limit: int = Field(default=DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE)
+    offset: int = Field(default=0, ge=0)
+
+    @model_validator(mode="after")
+    def check_filters(self) -> Self:
+        ensure_bounds_order(self.weight_min, self.weight_max, "weight_min", "weight_max")
+        ensure_bounds_order(self.price_min, self.price_max, "price_min", "price_max")
+
+        price_filter_given = self.price_min is not None or self.price_max is not None
+        if price_filter_given and self.price_type is None:
+            raise ValueError("price_type is required when filtering by price")
+
+        return self

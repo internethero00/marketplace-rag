@@ -5,11 +5,13 @@ from fastapi import APIRouter, Query, status
 
 from gems.api.deps import ActiveUser, GemRequestServiceDep
 from gems.models import GemRequest, RequestStatus
-from gems.schemas.common import Page
-from gems.schemas.gem_request import GemRequestCreate, GemRequestRead, GemRequestUpdate
-
-DEFAULT_PAGE_SIZE = 20
-MAX_PAGE_SIZE = 100
+from gems.schemas.common import DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, Page
+from gems.schemas.gem_request import (
+    GemRequestCreate,
+    GemRequestFeedQuery,
+    GemRequestRead,
+    GemRequestUpdate,
+)
 
 router = APIRouter(prefix="/requests", tags=["requests"])
 
@@ -46,6 +48,21 @@ async def list_my_requests(
         total=total,
         limit=limit,
         offset=offset,
+    )
+
+
+@router.get("/feed")
+async def list_feed(
+    feed_query: Annotated[GemRequestFeedQuery, Query()],
+    user: ActiveUser,
+    service: GemRequestServiceDep,
+) -> Page[GemRequestRead]:
+    requests, total = await service.list_feed(user.id, feed_query)
+    return Page(
+        items=[to_read_for_viewer(gem_request, user.id) for gem_request in requests],
+        total=total,
+        limit=feed_query.limit,
+        offset=feed_query.offset,
     )
 
 

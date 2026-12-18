@@ -17,7 +17,7 @@ from gems.models import GemRequest, RequestStatus
 from gems.repositories.gem_request import GemRequestRepository
 from gems.repositories.gem_type import GemTypeRepository
 from gems.repositories.shape import ShapeRepository
-from gems.schemas.gem_request import GemRequestCreate, GemRequestUpdate
+from gems.schemas.gem_request import GemRequestCreate, GemRequestFeedQuery, GemRequestUpdate
 
 RANGE_NAMES = ("weight", "length", "width", "depth", "price")
 REFERENCE_FIELDS = ("gem_type_id", "shape_id", "color_id", "treatment_id")
@@ -65,6 +65,15 @@ class GemRequestService:
     ) -> tuple[Sequence[GemRequest], int]:
         requests = await self.repository.list_by_buyer(buyer_id, status, limit, offset)
         total = await self.repository.count_by_buyer(buyer_id, status)
+        return requests, total
+
+    async def list_feed(
+        self,
+        viewer_id: uuid.UUID,
+        feed_query: GemRequestFeedQuery,
+    ) -> tuple[Sequence[GemRequest], int]:
+        requests = await self.repository.list_feed(viewer_id, feed_query)
+        total = await self.repository.count_feed(viewer_id, feed_query)
         return requests, total
 
     async def create_request(self, buyer_id: uuid.UUID, data: GemRequestCreate) -> GemRequest:

@@ -3,6 +3,9 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
 
+DEFAULT_PAGE_SIZE = 20
+MAX_PAGE_SIZE = 100
+
 Measurement = Annotated[Decimal, Field(gt=0, max_digits=10, decimal_places=2)]
 
 
@@ -20,11 +23,20 @@ def ensure_not_null[T](value: T | None) -> T:
     return value
 
 
-def ensure_range_order(lower: Decimal | None, upper: Decimal | None, field_name: str) -> None:
+def ensure_bounds_order(
+    lower: Decimal | None,
+    upper: Decimal | None,
+    lower_name: str,
+    upper_name: str,
+) -> None:
     if lower is None or upper is None:
         return
     if lower > upper:
-        raise ValueError(f"{field_name}_from must be less than or equal to {field_name}_to")
+        raise ValueError(f"{lower_name} must be less than or equal to {upper_name}")
+
+
+def ensure_range_order(lower: Decimal | None, upper: Decimal | None, field_name: str) -> None:
+    ensure_bounds_order(lower, upper, f"{field_name}_from", f"{field_name}_to")
 
 
 def remove_duplicate_names(names: list[str]) -> list[str]:
