@@ -7,6 +7,7 @@ from cryptography.hazmat.primitives.asymmetric.rsa import RSAPublicKey
 from cryptography.hazmat.primitives.serialization import load_pem_public_key
 from pydantic import BaseModel, ValidationError
 
+from gems.core.config import Settings
 from gems.core.exceptions import AuthenticationError
 
 ALGORITHM = "RS256"
@@ -70,3 +71,26 @@ class TokenVerifier:
             raise AuthenticationError("Invalid token claims") from error
 
         return TokenUser(id=claims.sub, role=claims.role, status=claims.status)
+
+
+def create_token_verifier(settings: Settings) -> TokenVerifier:
+    if settings.jwt_public_key_path is None:
+        raise RuntimeError("JWT_PUBLIC_KEY_PATH is not configured")
+
+    try:
+        public_key_pem = settings.jwt_public_key_path.read_text(encoding="utf-8")
+    except OSError as error:
+        raise RuntimeError(
+            f"Cannot read JWT public key from {settings.jwt_public_key_path}"
+        ) from error
+
+    try:
+        return TokenVerifier(
+            public_key_pem,
+            issuer=settings.jwt_issuer,
+            audience=settings.jwt_audience,
+        )
+    except ValueError as error:
+        raise RuntimeError(
+            f"JWT public key in {settings.jwt_public_key_path} is not a valid RSA public key"
+        ) from error

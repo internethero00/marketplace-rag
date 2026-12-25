@@ -22,12 +22,19 @@ services:
     environment:
       POSTGRES_HOST: postgres
       POSTGRES_PORT: 5432
+      JWT_PUBLIC_KEY_PATH: /run/secrets/jwt_public_key
+    secrets:
+      - jwt_public_key
     command: sh -c "alembic upgrade head && uvicorn gems.main:app --host 0.0.0.0 --port 8000"
     ports:
       - "8000:8000"
     depends_on:
       postgres:
         condition: service_healthy
+
+secrets:
+  jwt_public_key:
+    file: ./secrets/jwt_public.pem
 
 volumes:
   postgres_data:

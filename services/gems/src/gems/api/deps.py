@@ -1,12 +1,10 @@
-from functools import lru_cache
 from typing import Annotated
 
-from fastapi import Depends
+from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gems.auth.tokens import Role, TokenUser, TokenVerifier, UserStatus
-from gems.core.config import get_settings
 from gems.core.exceptions import AuthenticationError, ForbiddenError
 from gems.db.session import get_session
 from gems.repositories.gem_request import GemRequestRepository
@@ -22,22 +20,9 @@ bearer_scheme = HTTPBearer(auto_error=False)
 BearerCredentials = Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)]
 
 
-@lru_cache
-def build_token_verifier() -> TokenVerifier:
-    settings = get_settings()
-    if settings.jwt_public_key_path is None:
-        raise RuntimeError("JWT_PUBLIC_KEY_PATH is not configured")
-
-    public_key_pem = settings.jwt_public_key_path.read_text(encoding="utf-8")
-    return TokenVerifier(
-        public_key_pem,
-        issuer=settings.jwt_issuer,
-        audience=settings.jwt_audience,
-    )
-
-
-def get_token_verifier() -> TokenVerifier:
-    return build_token_verifier()
+def get_token_verifier(request: Request) -> TokenVerifier:
+    token_verifier: TokenVerifier = request.app.state.token_verifier
+    return token_verifier
 
 
 TokenVerifierDep = Annotated[TokenVerifier, Depends(get_token_verifier)]
