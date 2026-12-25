@@ -154,4 +154,8 @@ class GemRequestFeedQuery(InputSchema):
         if price_filter_given and self.price_type is None:
             raise ValueError("price_type is required when filtering by price")
 
+        sorting_by_budget = self.sort == FeedSort.BUDGET_DESC
+        if sorting_by_budget and self.price_type is None:
+            raise ValueError("price_type is required when sorting by budget")
+
         return self

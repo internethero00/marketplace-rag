@@ -175,11 +175,40 @@ async def test_feed_sorting(
         no_budget.id,
         new_rich.id,
     ]
-    assert await feed_ids(repository, sort="budget_desc") == [
+    assert await feed_ids(repository, sort="budget_desc", price_type="total") == [
         new_rich.id,
         old_cheap.id,
         no_budget.id,
     ]
+
+
+async def test_budget_sort_compares_only_requests_with_same_price_type(
+    db_session: AsyncSession,
+    repository: GemRequestRepository,
+    ruby: GemType,
+) -> None:
+    small_total = await add_request(
+        db_session,
+        ruby,
+        price_type=PriceType.TOTAL,
+        price_to=Decimal("500"),
+    )
+    big_total = await add_request(
+        db_session,
+        ruby,
+        price_type=PriceType.TOTAL,
+        price_to=Decimal("3000"),
+    )
+    await add_request(
+        db_session,
+        ruby,
+        price_type=PriceType.PER_CARAT,
+        price_to=Decimal("2000"),
+    )
+
+    found_ids = await feed_ids(repository, sort="budget_desc", price_type="total")
+
+    assert found_ids == [big_total.id, small_total.id]
 
 
 async def test_feed_count_ignores_pagination(
@@ -229,6 +258,7 @@ async def test_feed_api_returns_page_and_hides_buyer(
     [
         pytest.param({"weight_min": "3", "weight_max": "1"}, id="inverted weight"),
         pytest.param({"price_min": "100"}, id="price without price type"),
+        pytest.param({"sort": "budget_desc"}, id="budget sort without price type"),
         pytest.param({"sort": "cheapest"}, id="unknown sort"),
         pytest.param({"limit": "500"}, id="too large limit"),
         pytest.param({"colour": "red"}, id="unknown parameter"),
