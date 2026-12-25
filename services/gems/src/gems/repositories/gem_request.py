@@ -38,6 +38,15 @@ class GemRequestRepository:
     async def get(self, request_id: uuid.UUID) -> GemRequest | None:
         return await self.session.get(GemRequest, request_id)
 
+    async def get_for_update(self, request_id: uuid.UUID) -> GemRequest | None:
+        query = (
+            select(GemRequest)
+            .where(GemRequest.id == request_id)
+            .with_for_update(of=GemRequest)
+            .execution_options(populate_existing=True)
+        )
+        return await self.session.scalar(query)
+
     def add(self, gem_request: GemRequest) -> None:
         self.session.add(gem_request)
 

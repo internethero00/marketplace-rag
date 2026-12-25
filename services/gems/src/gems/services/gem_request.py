@@ -52,8 +52,18 @@ class GemRequestService:
 
     async def get_own_request(self, request_id: uuid.UUID, buyer_id: uuid.UUID) -> GemRequest:
         gem_request = await self.get_request(request_id)
-        if gem_request.buyer_id != buyer_id:
-            raise ForbiddenError("Gem request belongs to another user")
+        self.ensure_owner(gem_request, buyer_id)
+        return gem_request
+
+    async def get_own_request_for_update(
+        self,
+        request_id: uuid.UUID,
+        buyer_id: uuid.UUID,
+    ) -> GemRequest:
+        gem_request = await self.repository.get_for_update(request_id)
+        if gem_request is None:
+            raise NotFoundError("Gem request not found")
+        self.ensure_owner(gem_request, buyer_id)
         return gem_request
 
     async def list_my_requests(
@@ -101,7 +111,7 @@ class GemRequestService:
         buyer_id: uuid.UUID,
         data: GemRequestUpdate,
     ) -> GemRequest:
-        gem_request = await self.get_own_request(request_id, buyer_id)
+        gem_request = await self.get_own_request_for_update(request_id, buyer_id)
         self.ensure_request_is_open(gem_request)
 
         changes = data.model_dump(exclude_unset=True)
@@ -126,7 +136,7 @@ class GemRequestService:
         return gem_request
 
     async def close_request(self, request_id: uuid.UUID, buyer_id: uuid.UUID) -> GemRequest:
-        gem_request = await self.get_own_request(request_id, buyer_id)
+        gem_request = await self.get_own_request_for_update(request_id, buyer_id)
         self.ensure_request_is_open(gem_request)
 
         gem_request.status = RequestStatus.CLOSED
@@ -134,6 +144,10 @@ class GemRequestService:
         await self.session.commit()
         await self.session.refresh(gem_request)
         return gem_request
+
+    def ensure_owner(self, gem_request: GemRequest, buyer_id: uuid.UUID) -> None:
+        if gem_request.buyer_id != buyer_id:
+            raise ForbiddenError("Gem request belongs to another user")
 
     def ensure_request_is_open(self, gem_request: GemRequest) -> None:
         if gem_request.status != RequestStatus.ACTIVE:
