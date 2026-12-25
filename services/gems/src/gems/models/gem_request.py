@@ -1,10 +1,11 @@
 import enum
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 from decimal import Decimal
 
 from sqlalchemy import (
     CheckConstraint,
+    ColumnElement,
     DateTime,
     Enum,
     ForeignKey,
@@ -12,8 +13,11 @@ from sqlalchemy import (
     Index,
     Numeric,
     String,
+    and_,
     false,
+    func,
 )
+from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from gems.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
@@ -144,3 +148,12 @@ class GemRequest(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     shape: Mapped[Shape | None] = relationship(lazy="selectin")
     color: Mapped[GemColor | None] = relationship(lazy="selectin", viewonly=True)
     treatment: Mapped[GemTreatment | None] = relationship(lazy="selectin", viewonly=True)
+
+    @hybrid_property
+    def is_open(self) -> bool:
+        return self.status == RequestStatus.ACTIVE and self.expires_at > datetime.now(UTC)
+
+    @is_open.inplace.expression
+    @classmethod
+    def _is_open_expression(cls) -> ColumnElement[bool]:
+        return and_(cls.status == RequestStatus.ACTIVE, cls.expires_at > func.now())

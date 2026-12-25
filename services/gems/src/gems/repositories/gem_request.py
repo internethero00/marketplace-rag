@@ -3,7 +3,15 @@ from collections.abc import Sequence
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import ColumnElement, Select, UnaryExpression, func, or_, select
+from sqlalchemy import (
+    ColumnElement,
+    Select,
+    SQLColumnExpression,
+    UnaryExpression,
+    func,
+    or_,
+    select,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
 
@@ -107,9 +115,8 @@ class GemRequestRepository:
         viewer_id: uuid.UUID,
         feed_query: GemRequestFeedQuery,
     ) -> Select[GemRequest]:
-        conditions: list[ColumnElement[bool]] = [
-            GemRequest.status == RequestStatus.ACTIVE,
-            GemRequest.expires_at > func.now(),
+        conditions: list[SQLColumnExpression[bool]] = [
+            GemRequest.is_open,
             GemRequest.buyer_id != viewer_id,
         ]
 

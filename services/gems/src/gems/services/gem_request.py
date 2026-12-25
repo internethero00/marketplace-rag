@@ -46,7 +46,7 @@ class GemRequestService:
     async def get_visible_request(self, request_id: uuid.UUID, viewer_id: uuid.UUID) -> GemRequest:
         gem_request = await self.get_request(request_id)
         is_owner = gem_request.buyer_id == viewer_id
-        if not is_owner and gem_request.status != RequestStatus.ACTIVE:
+        if not is_owner and not gem_request.is_open:
             raise NotFoundError("Gem request not found")
         return gem_request
 
@@ -150,10 +150,11 @@ class GemRequestService:
             raise ForbiddenError("Gem request belongs to another user")
 
     def ensure_request_is_open(self, gem_request: GemRequest) -> None:
-        if gem_request.status != RequestStatus.ACTIVE:
-            raise ConflictError(f"Gem request is {gem_request.status}")
-        if gem_request.expires_at <= datetime.now(UTC):
+        if gem_request.is_open:
+            return
+        if gem_request.status == RequestStatus.ACTIVE:
             raise ConflictError("Gem request has expired")
+        raise ConflictError(f"Gem request is {gem_request.status}")
 
     def validate_ranges_after_changes(
         self,
