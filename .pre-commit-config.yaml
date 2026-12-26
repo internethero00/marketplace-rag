@@ -16,35 +16,42 @@ repos:
 
   - repo: local
     hooks:
-      - id: ruff-check
-        name: ruff check
-        entry: poetry run ruff check --fix
+      - id: gems-ruff-check
+        name: gems ruff check
+        entry: bash -c "cd services/gems && poetry run ruff check --fix ."
         language: system
+        files: ^services/gems/
         types_or: [python, pyi]
+        pass_filenames: false
 
-      - id: ruff-format
-        name: ruff format
-        entry: poetry run ruff format
+      - id: gems-ruff-format
+        name: gems ruff format
+        entry: bash -c "cd services/gems && poetry run ruff format ."
         language: system
+        files: ^services/gems/
         types_or: [python, pyi]
+        pass_filenames: false
 
-      - id: mypy
-        name: mypy
-        entry: poetry run mypy
+      - id: gems-mypy
+        name: gems mypy
+        entry: bash -c "cd services/gems && poetry run mypy"
         language: system
+        files: ^services/gems/
         types: [python]
         pass_filenames: false
 
-      - id: bandit
-        name: bandit
-        entry: poetry run bandit -c pyproject.toml -r src -q
+      - id: gems-bandit
+        name: gems bandit
+        entry: bash -c "cd services/gems && poetry run bandit -c pyproject.toml -r src -q"
         language: system
+        files: ^services/gems/
         types: [python]
         pass_filenames: false
 
-      - id: xenon
-        name: radon/xenon complexity
-        entry: poetry run xenon src --max-absolute B --max-modules A --max-average A
+      - id: gems-xenon
+        name: gems radon/xenon complexity
+        entry: bash -c "cd services/gems && poetry run xenon src --max-absolute B --max-modules A --max-average A"
         language: system
+        files: ^services/gems/
         types: [python]
         pass_filenames: false
